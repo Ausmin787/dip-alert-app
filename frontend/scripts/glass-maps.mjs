@@ -81,5 +81,4 @@ function encodePng(w, h, rows) {
 
 const root = new URL('../public/', import.meta.url)
 writeFileSync(new URL('glass-bar.png', root), buildMap({ w: 320, h: 62, r: 31, bezel: 13, thick: 26 }))
-writeFileSync(new URL('glass-lens.png', root), buildMap({ w: 104, h: 54, r: 27, bezel: 8, thick: 15 }))
 console.log(`MAX_SHIFT ${MAX_SHIFT}`)

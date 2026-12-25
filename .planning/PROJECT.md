@@ -4,7 +4,7 @@
 
 ## What This Is
 
-A single-user, mobile-first market alert dashboard. The backend monitors a small watchlist and sends CallMeBot WhatsApp alerts. The frontend is built to Apple's Human Interface Guidelines, with three tabs: **Watchlist · Alerts · Settings**.
+A single-user, mobile-first market alert dashboard. The backend monitors a small watchlist and sends CallMeBot WhatsApp alerts. The frontend draws a dip asset as a pool (surface = all-time high, one step per alert, floor = next alert), with three tabs: **Today · Alerts · Settings**.
 
 Two alert modes are live:
 
@@ -18,8 +18,8 @@ Deliver dependable, de-duplicated WhatsApp alerts while giving the owner a compa
 ## Current Product
 
 - FastAPI + SQLModel + SQLite backend with APScheduler and yfinance.
-- React/Vite frontend on an Apple HIG design: system colours, San Francisco with an Inter fallback, follows the device between light and dark.
-- Three state-driven tabs in `frontend/src/App.jsx`; there is no router. Tab bar on phones, sidebar and split view from 1000px.
+- React/Vite frontend on the "deep end" design: one water ramp, coral for alerts, Archivo, follows the device between light and dark.
+- Three state-driven tabs in `frontend/src/App.jsx`; there is no router. Tab bar on phones, rail and side column from 1000px.
 - `spring.js` drives the draggable sheet (`Sheet.jsx`), scrubbable chart (`PriceChart.jsx`), and tab bar lens (`TabBar.jsx`).
 - Global asset state lives in `AssetContext.jsx`, polls status and alerts every 60 seconds, caches price history per ticker and period, and persists that selection in `localStorage`.
 - Optional `APP_TOKEN` protects writes through the `X-App-Token` header.
@@ -29,9 +29,9 @@ Deliver dependable, de-duplicated WhatsApp alerts while giving the owner a compa
 
 - [x] Dip and momentum alert modes with mode-aware de-duplication.
 - [x] Five default assets: Nifty 50, Gold, Silver, S&P 500, and Nasdaq 100.
-- [x] Watchlist, Alerts, and Settings tab workflows.
+- [x] Today, Alerts, and Settings tab workflows.
 - [x] Watchlist CRUD, settings, redacted credentials, and test-alert action.
-- [x] Mobile-first Apple HIG interface, adapting to wide screens, in light and dark.
+- [x] Mobile-first interface, adapting to wide screens, in light and dark.
 - [x] Velocity-driven refractive bottom-nav selector with reduced-motion handling.
 - [x] Backend logic/security scripts and frontend helper/lint/build gates.
 - [x] Pull-based Oracle VM deployment assets with backup, health gate, rollback, and rejected-commit quarantine.
@@ -55,7 +55,8 @@ Deliver dependable, de-duplicated WhatsApp alerts while giving the owner a compa
 
 | Decision | Rationale | Status |
 |---|---|---|
-| Three-tab Apple HIG interface | Owner scrapped the phone shell on 2026-10-31; a real responsive app replaces it, with a tab bar on phones and a sidebar on wide screens | Current |
+| Three-tab Apple HIG interface | Owner scrapped the phone shell on 2026-10-31; a real responsive app replaced it | Superseded 2026-12-25 |
+| The pool ("deep end") | Owner handed over the whole UI; the app now answers "how far to the next alert?" instead of "what is the price?" | Current |
 | Liquid Glass visual system | Provides depth and selection feedback without a WebGL dependency | Current |
 | One GSAP position source for the nav lens | Prevents rim/filter drift during interrupted movement | Current |
 | Refraction only while travelling | Keeps the selected icon and label readable at rest | Current |

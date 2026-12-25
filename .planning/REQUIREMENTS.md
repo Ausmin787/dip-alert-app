@@ -13,11 +13,11 @@
 
 ## Frontend Experience
 
-- [x] **UI-01:** Render a mobile-first interface with Watchlist, Alerts, and Settings tabs, adapting to a sidebar and split view on wide screens.
+- [x] **UI-01:** Render a mobile-first interface with Today, Alerts, and Settings tabs, adapting to a rail and side column on wide screens.
 - [x] **UI-02:** Keep all tab panels mounted and switch them with local React state rather than URL routes.
 - [x] **UI-03:** Show live asset status, mode-aware metrics, alert levels, and scrubbable price history over 1M, 3M, 6M, and 1Y.
-- [x] **UI-04:** Support watchlist add, edit, pause, and remove from the Watchlist tab, and app-token entry, CallMeBot settings, and test alerts in Settings.
-- [x] **UI-05:** Use Apple's system colours and type scale, following the device between light and dark, with glass only on the floating functional layer.
+- [x] **UI-04:** Support watchlist add, edit, pause, and remove from the Today tab, and app-token entry, CallMeBot settings, and test alerts in Settings.
+- [x] **UI-05:** Give each colour one job (water = depth, coral = alert, ink = controls), following the device between light and dark, with glass only on the tab bar.
 - [x] **UI-06:** Use a floating tab bar with a draggable spring lens, and a detail sheet that can be grabbed, flicked, and interrupted.
 - [x] **UI-07:** Respect reduced motion, reduced transparency, and increased contrast.
 

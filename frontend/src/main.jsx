@@ -1,7 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// Fallback only. Apple devices resolve -apple-system first and never download it.
-import '@fontsource-variable/inter/opsz.css'
+import '@fontsource-variable/archivo/wght.css'
 import './index.css'
 import App from './App.jsx'
 

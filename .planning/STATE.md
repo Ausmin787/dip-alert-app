@@ -5,7 +5,7 @@ milestone_name: three-tab-apple-hig
 status: maintenance
 stopped_at: Full correctness, security, persistence, and request-efficiency audit remediated
 last_updated: "2026-10-31T00:00:00+05:30"
-last_activity: 2026-10-31 — Frontend rebuilt to Apple HIG; verified in Chromium, real iPhone Safari pending
+last_activity: 2026-12-25 — Frontend redesigned around the pool; verified in Chromium and for layout in WebKit, real iPhone Safari pending
 progress:
   historical_phases: 3
   historical_phases_completed: 3
@@ -16,15 +16,15 @@ progress:
 
 ## Current Product
 
-Dip Alert is a working single-user FastAPI/React application with dip and momentum alert modes and a mobile-first three-tab frontend built to Apple's Human Interface Guidelines.
+Dip Alert is a working single-user FastAPI/React application with dip and momentum alert modes and a mobile-first three-tab frontend that draws a dip asset as a pool.
 
-**Current frontend:** `App.jsx`, `AssetContext.jsx`, `spring.js`, `Sheet.jsx`, `PriceChart.jsx`, `TabBar.jsx`, `AssetDetail.jsx`, `api.js`, `lib.js`, and `tabs/{Watchlist,Alerts,Settings}Tab.jsx`.
+**Current frontend:** `App.jsx`, `AssetContext.jsx`, `Pool.jsx`, `Moves.jsx`, `spring.js`, `Sheet.jsx`, `PriceChart.jsx`, `TabBar.jsx`, `AssetDetail.jsx`, `api.js`, `lib.js`, and `tabs/{Watchlist,Alerts,Settings}Tab.jsx`.
 
 **Current backend:** FastAPI routes, SQLModel/SQLite, APScheduler, cached/single-flight yfinance reads, CallMeBot integration, additive migrations, optional `APP_TOKEN`, and logic/security/migration regression scripts.
 
 ## Current Position
 
-- Frontend rebuilt to Apple HIG (2026-10-31): glass only on the floating layer, springs for all motion, no animation library.
+- Frontend redesigned as "the deep end" (2026-12-25), replacing the Apple HIG rebuild of 2026-10-31: `docs/designs/deep-end-plan.md`.
 - Real iPhone Safari check still pending: San Francisco, Dynamic Type, safe areas, touch feel.
 - Frontend lint, helper tests, and production build are the standard UI gate.
 - Alert state advances only after configured, successful delivery; alert history snapshots the investment amount used at alert time.

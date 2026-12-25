@@ -31,16 +31,16 @@ Indian dip assets use the NSE weekday/time gate. Momentum assets run on every sc
 ## Frontend
 
 - `App.jsx` owns the shell, local tab state, and size class. There is no router.
-- `tabs/WatchlistTab.jsx`, `AlertsTab.jsx`, and `SettingsTab.jsx` remain mounted and expose the product workflows.
+- `tabs/TodayTab.jsx`, `AlertsTab.jsx`, and `SettingsTab.jsx` remain mounted and expose the product workflows.
 - `AssetContext.jsx` polls status every 60 seconds, fetches 30-day history only for the selected ticker every five minutes, persists that selection, and exposes refresh after mutations.
 - `api.js` owns Axios calls, the production `VITE_API_URL`, the dev-relative `/api` path, and the optional `X-App-Token` interceptor.
 - `TabBar.jsx` owns the floating tab bar and its wide-screen `Sidebar`. `Sheet.jsx` owns the draggable sheet. `PriceChart.jsx` owns the scrubbable chart.
 - `spring.js` provides the shared spring physics and the reduced-motion helper.
-- `index.css` owns the design tokens from Apple's published values, plus all component styles.
+- `index.css` owns the design tokens and all component styles.
 
 ### Motion Invariant
 
-Everything that moves is one spring per value, started from the live on-screen value, so any animation can be grabbed and reversed. Scrubbing and dragging write to the DOM directly and stay 1:1 with the finger. Glass stays on the floating layer; the content layer never blurs.
+Everything that moves is one spring per value, started from the live on-screen value, so any animation can be grabbed and reversed. Scrubbing and dragging write to the DOM directly and stay 1:1 with the finger. The tab lens's release is computed at once and played by the browser as keyframes, so app work can't stall it. Glass stays on the floating layer; the content layer never blurs.
 
 ## Persistence and Security
 

@@ -1,15 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2c2c30"/>
-      <stop offset="1" stop-color="#050506"/>
-    </linearGradient>
-    <linearGradient id="dot" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffb04a"/>
-      <stop offset="1" stop-color="#ff8a1f"/>
-    </linearGradient>
-  </defs>
-  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
-  <path d="M170 300 L414 560 L554 430 L774 690" fill="none" stroke="#fff" stroke-width="100" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="774" cy="690" r="108" fill="url(#dot)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <path fill="#06232b" d="M0 0h512v512H0z"/>
+  <path fill="#48d4dd" d="M84 0h92v150a28 28 0 0 1-28 28h-36a28 28 0 0 1-28-28z"/>
+  <path fill="#2bb0c4" d="M210 0h92v252a28 28 0 0 1-28 28h-36a28 28 0 0 1-28-28z"/>
+  <path fill="#0e86a3" d="M336 0h92v330h-92z"/>
+  <path fill="#ff5a36" d="M336 330h92v30a28 28 0 0 1-28 28h-36a28 28 0 0 1-28-28z"/>
 </svg>

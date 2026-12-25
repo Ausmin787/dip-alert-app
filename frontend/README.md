@@ -1,6 +1,6 @@
 # Dip Alert frontend
 
-The React/Vite frontend for the Dip Alert market-monitoring app. It is a mobile-first, three-tab single-page interface built to Apple's Human Interface Guidelines.
+The React/Vite frontend for the Dip Alert market-monitoring app. It is a mobile-first, three-tab single-page interface that draws a dip asset as a pool: surface = all-time high, one step per alert, floor = next alert.
 
 ## Requirements
 
@@ -41,11 +41,11 @@ If the backend enables `APP_TOKEN`, enter the matching access token in the app's
 
 - `src/App.jsx` — shell, tab state, and size class; there is no router.
 - `src/AssetContext.jsx` — 60-second status and alert polling, and price history cached per ticker and period.
-- `src/tabs/` — Watchlist, Alerts, and Settings views.
+- `src/tabs/` — Today, Alerts, and Settings views.
 - `src/api.js` — Axios client and optional app-token header.
-- `src/spring.js` — Apple's damping-and-response spring, velocity tracking, projection, and rubber-banding.
+- `src/spring.js` — the damping-and-response spring, velocity tracking, projection, and rubber-banding.
 - `src/Sheet.jsx`, `src/PriceChart.jsx`, `src/TabBar.jsx` — the draggable sheet, scrubbable chart, and floating tab bar.
-- `src/index.css` — plain-CSS design tokens from Apple's published values, plus the components.
+- `src/index.css` — plain-CSS design tokens and components. The rules are in `CLAUDE.md`.
 
 ## Design rules
 

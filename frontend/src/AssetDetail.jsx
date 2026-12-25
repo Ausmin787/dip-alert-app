@@ -3,22 +3,21 @@ import { deleteAsset, updateAsset } from './api.js'
 import { useAssets } from './useAssets.js'
 import { useToast } from './Toast.jsx'
 import { useConfirm } from './ConfirmDialog.jsx'
-import { useScrollState, useTick } from './hooks.js'
+import { useScrollState } from './hooks.js'
 import { RollingText } from './ui.jsx'
 import Icon from './Icon.jsx'
 import Menu from './Menu.jsx'
 import PriceChart from './PriceChart.jsx'
-import AlertRow from './AlertRow.jsx'
-import { DipLadder, MoveGauge } from './AlertInstrument.jsx'
+import AlertLine from './AlertRow.jsx'
+import { DipLevels, MoveLevels } from './AlertInstrument.jsx'
 import {
   RANGES,
   fmtLevel,
   fmtMarketDate,
   fmtPrice,
-  fmtRupees,
   fmtSigned,
-  isMarketOpenIST,
   isMetal,
+  movedToday,
   nextAlertPrice,
   priceParts,
   safeBrokerUrl,
@@ -70,8 +69,6 @@ function ChartSection({ item, usdInr }) {
 
   const first = history?.[0]?.close
   const last = history?.[history.length - 1]?.close
-  const rising = first == null || last >= first
-  const colour = rising ? 'var(--up)' : 'var(--down)'
 
   // Past closes stay in the quote currency: converting them at today's rate would
   // invent a rupee figure that was never true.
@@ -97,22 +94,20 @@ function ChartSection({ item, usdInr }) {
         {scrub ? (
           <>
             <div className="d-price-row">
-              <span className="t-title3 num" style={{ fontWeight: 700 }}>{fmtQuote(scrub.close)}</span>
-              <span className={`t-sub num w-600 ${scrubChange >= 0 ? 'c-up' : 'c-down'}`}>{fmtSigned(scrubChange)}</span>
+              <span className="d-hero num">{fmtQuote(scrub.close)}</span>
+              <span className="d-change num">{fmtSigned(scrubChange)}</span>
             </div>
             <p className="t-sub c-2 num">
-              {fmtMarketDate(scrub.date, { year: true })} close, since {fmtMarketDate(history[0].date)}
+              {fmtMarketDate(scrub.date, { year: true })}, against {fmtMarketDate(history[0].date)}
             </p>
           </>
         ) : (
           <>
             <div className="d-price-row">
-              <span style={{ fontWeight: 700 }}>
-                <RollingText text={`${live.prefix}${fmtPrice(live.value)}`} className="t-title3 num d-hero" />
-              </span>
+              <RollingText text={`${live.prefix}${fmtPrice(live.value)}`} className="d-hero num" />
               {live.unit && <span className="t-sub c-2">{unitWords(live.unit)}</span>}
               {change != null && (
-                <span className={`t-sub num w-600 ${change > 0 ? 'c-up' : change < 0 ? 'c-down' : 'c-2'}`}>{fmtSigned(change)}</span>
+                <span className="d-change num">{fmtSigned(change)}</span>
               )}
             </div>
             <p className="t-sub c-2 num">
@@ -120,7 +115,7 @@ function ChartSection({ item, usdInr }) {
                 ? item.ath_price != null
                   ? `Below the ${quote.prefix}${fmtPrice(item.ath_price)} high${item.ath_date ? ` of ${fmtMarketDate(item.ath_date)}` : ''}`
                   : 'All-time high still loading'
-                : 'Today, against yesterday’s close'}
+                : 'Since the last close'}
             </p>
           </>
         )}
@@ -129,15 +124,11 @@ function ChartSection({ item, usdInr }) {
       {/* Indian-context metal pricing. Never let this read as the jeweller or MCX
           rate: Indian physical metal adds ~6% import duty and 3% GST on top. */}
       {metal && live.prefix === '₹' && usdInr != null && (
-        <>
-          <div className="hr" />
-          <p className="d-fx num">
-            ${fmtPrice(item.current_price)}/oz at ₹{usdInr.toFixed(2)} to the dollar. International equivalent, excludes duty and GST.
-          </p>
-        </>
+        <p className="d-fx num">
+          ${fmtPrice(item.current_price)}/oz at ₹{usdInr.toFixed(2)} to the dollar. International equivalent, excludes duty and GST.
+        </p>
       )}
 
-      <div className="hr" />
       <div className="ranges" role="group" aria-label="Chart period">
         {RANGES.map((r) => (
           <button
@@ -158,7 +149,6 @@ function ChartSection({ item, usdInr }) {
       <PriceChart
         history={history}
         rules={rules}
-        color={colour}
         loading={!loaded}
         label={`${shortName(item.display_name)} closing price, ${rangeId}`}
         summary={summary}
@@ -169,47 +159,18 @@ function ChartSection({ item, usdInr }) {
   )
 }
 
-function Stats({ item }) {
-  const { prefix } = priceParts(item.ticker, item.current_price, null)
-  const stats = item.alert_mode === 'dip'
-    ? [
-        ['High', item.ath_price != null ? `${prefix}${fmtPrice(item.ath_price)}` : '—'],
-        ['Each Level', fmtRupees(item.invest_amount)],
-        ['Deployed', fmtRupees((item.last_alerted_level || 0) * (item.invest_amount || 0))],
-      ]
-    : [
-        ['Alert At', `±${fmtLevel(item.threshold_pct)}%`],
-        ['Compared To', 'Last close'],
-        ['At Most', 'Once a day, each way'],
-      ]
-  return (
-    <div className="stats3">
-      {stats.map(([label, value]) => (
-        <div key={label}>
-          <div className="t-foot c-2">{label}</div>
-          <div className="stat-v">{value}</div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/* Detail for one asset, shared by the phone's sheet and the wide screen's pane. Modelled
-   on the HIG charts-stocks screenshot: symbol and name on one baseline, hairlines
-   instead of cards, trailing y-axis, three-column stats, market state at the foot. */
-export default function AssetDetail({ item, usdInr, onClose = null, onEdit, inline = false }) {
+/* Everything about one asset: the phone's sheet and the wide screen's side column. */
+export default function AssetDetail({ item, usdInr, onClose = null, onEdit, inline = false, onShowLevel = null }) {
   const { refresh, alerts } = useAssets()
   const toast = useToast()
   const { confirm } = useConfirm()
   const barRef = useRef(null)
   const titleRef = useRef(null)
   const scroll = useScrollState(barRef, titleRef)
-  useTick(30_000)
 
   const name = shortName(item.display_name)
   const { exchange, type } = tickerMeta(item.ticker)
   const isDip = item.alert_mode === 'dip'
-  const marketOpen = isMarketOpenIST()
 
   const togglePause = async () => {
     try {
@@ -224,8 +185,8 @@ export default function AssetDetail({ item, usdInr, onClose = null, onEdit, inli
   const remove = async () => {
     const ok = await confirm({
       title: `Stop tracking ${name}?`,
-      body: 'Alert history is kept, and you can add it back any time.',
-      confirmLabel: 'Stop Tracking',
+      body: 'Its alert history is kept.',
+      confirmLabel: 'Stop tracking',
     })
     if (!ok) return
     try {
@@ -240,58 +201,56 @@ export default function AssetDetail({ item, usdInr, onClose = null, onEdit, inli
 
   const brokerHref = safeBrokerUrl(item.broker_url)
   const menu = [
-    { label: 'Edit Alert', icon: 'pencil', onSelect: onEdit },
-    { label: item.active ? 'Pause Monitoring' : 'Resume Monitoring', icon: item.active ? 'pause' : 'play', onSelect: togglePause },
-    ...(brokerHref ? [{ label: `Open ${brokerName(brokerHref)}`, icon: 'link', href: brokerHref }] : []),
+    { label: 'Edit alert', icon: 'pencil', onSelect: onEdit },
+    { label: item.active ? 'Pause' : 'Resume', icon: item.active ? 'pause' : 'play', onSelect: togglePause },
     { separator: true },
-    { label: 'Stop Tracking', icon: 'trash', danger: true, onSelect: remove },
+    { label: 'Stop tracking', icon: 'trash', danger: true, onSelect: remove },
   ]
 
-  const assetAlerts = (alerts ?? []).filter((a) => a.ticker === item.ticker).slice(0, 5)
+  const recent = (alerts ?? []).filter((a) => a.ticker === item.ticker).slice(0, 5)
+  const title = (
+    <div className="d-title">
+      <h2 className="t-title2" ref={titleRef}>{name}</h2>
+      <span className="t-sub c-2">{item.active ? `${exchange} ${type}` : 'Paused'}</span>
+    </div>
+  )
+  const actions = <Menu label={`More for ${name}`} items={menu} />
 
   return (
     <>
-      <div className="detail-toolbar" ref={barRef} data-scroll={scroll} data-inline={inline}>
-        <div className="scroll-edge" aria-hidden="true" />
-        <div className="nav-inline-title t-head clip" aria-hidden="true">{name}</div>
-        {inline ? (
-          <div className="toolbar-spacer" />
-        ) : (
-          <button type="button" className="gbtn glass" aria-label="Close" onClick={onClose}>
-            <Icon name="x" />
+      {inline ? (
+        <div className="detail-head">{title}{actions}</div>
+      ) : (
+        <div className="detail-toolbar" ref={barRef} data-scroll={scroll}>
+          <div className="scroll-edge" aria-hidden="true" />
+          <div className="nav-inline-title t-head clip" aria-hidden="true">{name}</div>
+          <button type="button" className="gbtn quiet" aria-label="Close" onClick={onClose}>
+            <Icon name="x" weight={2.6} />
           </button>
-        )}
-        <Menu label={`More for ${name}`} items={menu} />
-      </div>
+          {actions}
+        </div>
+      )}
 
       <div className="detail">
-        <div className="d-title">
-          <h1 className="t-title1" ref={titleRef}>{name}</h1>
-          <span className="t-sub c-2">{exchange} · {type}</span>
-        </div>
-        <div className="hr" />
-
+        {!inline && title}
+        {/* A dip asset's history is already in the pool, so its levels come first. */}
+        {isDip && <DipLevels item={item} alerts={alerts} onShow={onShowLevel} />}
+        {brokerHref && (
+          <a className="btn btn-soft btn-block" href={brokerHref} target="_blank" rel="noopener noreferrer">
+            Open in {brokerName(brokerHref)}
+            <Icon name="link" weight={2.6} />
+          </a>
+        )}
         <ChartSection item={item} usdInr={usdInr} />
-
-        <Stats item={item} />
-        <div className="hr" style={{ marginBottom: 8 }} />
-
-        {isDip ? <DipLadder item={item} /> : <MoveGauge item={item} />}
-
-        {assetAlerts.length > 0 && (
-          <section aria-label="Recent alerts">
-            <div className="instrument-head" style={{ paddingTop: 20, paddingBottom: 8 }}>
-              <h2 className="t-title3">Recent Alerts</h2>
-            </div>
-            <div className="group">
-              {assetAlerts.map((a) => <AlertRow key={a.id} alert={a} name={item.display_name} withDate />)}
+        {!isDip && <MoveLevels item={item} sentToday={movedToday(item, alerts)} />}
+        {!isDip && recent.length > 0 && (
+          <section aria-labelledby="recent-title">
+            <div className="block-head"><h2 className="t-title3" id="recent-title">Latest</h2></div>
+            <div className="lines">
+              {recent.map((a) => <AlertLine key={a.id} alert={a} name={item.display_name} withDate />)}
             </div>
           </section>
         )}
-
-        <p className="market-foot t-foot c-2">
-          {!item.active ? 'Paused' : isDip ? (marketOpen ? 'Market Open' : 'Market Closed') : 'Checked around the clock'}
-        </p>
       </div>
     </>
   )

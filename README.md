@@ -1,5 +1,5 @@
-![Dip Alert: WhatsApp alerts when the market falls. A price falls from its all-time high through alert levels, behind a liquid glass alert reading Nifty 50 crossed −3%.](docs/banner-dark.png#gh-dark-mode-only)
-![Dip Alert: WhatsApp alerts when the market falls. A price falls from its all-time high through alert levels, behind a liquid glass alert reading Nifty 50 crossed −3%.](docs/banner-light.png#gh-light-mode-only)
+![Dip Alert: WhatsApp alerts when the market falls. A pool cut open to show its steps, one for each alert, with a ball for the price hanging between the surface and the coral floor, the next alert.](docs/banner-dark.png#gh-dark-mode-only)
+![Dip Alert: WhatsApp alerts when the market falls. A pool cut open to show its steps, one for each alert, with a ball for the price hanging between the surface and the coral floor, the next alert.](docs/banner-light.png#gh-light-mode-only)
 
 # Dip Alert — Market Alert Dashboard
 
@@ -13,10 +13,11 @@ The original dip strategy is still supported: *"Buy ₹1L of Nifty 50 ETF for ev
 <p align="center">
   <img
     src="docs/screenshots/dashboard-desktop.png"
-    alt="Dip Alert on a wide screen: sidebar, watchlist with sparklines, and Nifty 50 detail with its price chart and alert levels"
+    alt="Dip Alert on a wide screen: Nifty 50 drawn as a pool cut open, the price a ball 4.04% below the high, each step down an alert and the coral floor the next one. Beside it, daily moves as four small widgets, one coral because its alert was reached, and the list of levels"
     width="720"
   />
 </p>
+<p align="center"><sub>Real prices, with a year of alerts replayed from them through the app's own rules.</sub></p>
 
 ## How it works
 
@@ -54,11 +55,13 @@ Alert fires once per UTC day per direction when abs(daily_change%) >= threshold
 
 ## Interface
 
-The frontend is built to **Apple's Human Interface Guidelines**, modelled on Apple's Stocks app, with three tabs: **Watchlist**, **Alerts**, and **Settings**. It follows the device between light and dark, and honours reduced motion, reduced transparency, and increased contrast. On phones a floating tab bar leads to a detail sheet you can drag, with a price chart you can scrub; from 1000px wide it becomes a sidebar with the list beside its detail.
+A dip asset is drawn as **a pool with steps cut into it**. The surface is the all-time high. Each step down is one alert, and its edge turns coral once that alert has gone out. The ball is the price, hanging at its real depth. The coral floor is the next alert: when the ball touches it, WhatsApp goes out and the floor drops one step. Drag along the steps to read any of them.
 
-Detail for a dip asset shows the alert ladder: every level as a price and an amount, with today's price between the rungs. Daily-move assets show a centre-zero gauge against their alert size. Gold and silver are shown in Indian units (₹ per 10 g, ₹ per kg) with the dollar quote and exchange rate printed beside them; these are international equivalents and exclude duty and GST.
+Daily-move assets are small widgets: name, move, price, and a bar that fills from the last close towards the alert. A widget turns coral when its alert is reached. Three tabs: **Today**, **Alerts** (a year at a glance, then every alert by day), and **Settings**. On phones a floating tab bar and a sheet you can drag; from 1000px wide, the levels and price chart sit beside the pool.
 
-Verified in Chromium with emulated touch, in both colour schemes. Real iPhone Safari (San Francisco, Dynamic Type, safe areas, touch feel) is still to be checked on a device.
+Gold and silver are shown in Indian units (₹ per 10 g, ₹ per kg) with the dollar quote and exchange rate printed beside them; these are international equivalents and exclude duty and GST.
+
+It follows the device between light and dark, and honours reduced motion, reduced transparency, and increased contrast. Verified in Chromium at twelve window sizes with emulated touch, and for layout in WebKit. Real iPhone Safari (Dynamic Type, safe areas, touch feel) is still to be checked on a device.
 
 ## Run locally
 
@@ -98,7 +101,7 @@ npm.cmd run build
 1. Save `+34 644 59 89 29` in your phone's contacts
 2. From WhatsApp, message it: `I allow callmebot to send me messages`
 3. You'll get your personal API key back on WhatsApp
-4. Open the app's **Manage** tab → enter phone (with country code) + API key → **Send test alert**
+4. Open the app's **Settings** tab → enter phone (with country code) + API key → **Save changes** → **Send a test**
 
 Credentials live in the app's database — never in code, git, or env vars.
 
@@ -128,7 +131,7 @@ Credentials live in the app's database — never in code, git, or env vars.
 **Frontend → Vercel:**
 1. Create a Vercel account, import this repo with root directory `frontend`
 2. Set env var `VITE_API_URL=https://<your-backend-domain>`
-3. Deploy — then open the **Manage** tab, paste your `APP_TOKEN` value into the *Access token*
+3. Deploy — then open the **Settings** tab, paste your `APP_TOKEN` value into the *Access token*
    field (it appears only when the backend has one set, and is stored only in your browser),
    and configure WhatsApp
 

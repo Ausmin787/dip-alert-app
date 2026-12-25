@@ -26,9 +26,9 @@
 - Motion goes through `createSpring` in `spring.js`, stopped on unmount. CSS transitions are fine for things no gesture can touch.
 - Prefer transform/opacity animation; avoid width/layout animation in the bottom nav.
 
-## Apple HIG System
+## Design System
 
-- Visual tokens are CSS custom properties under `:root` in `index.css`, with values taken from Apple's HIG tables.
+- Visual tokens are CSS custom properties under `:root` in `index.css`. Water = depth, coral = alert, ink = controls. The full rules are in `CLAUDE.md`.
 - Preserve semantic HTML beneath effects. The nav is a labelled `<nav>` with real buttons.
 - The stationary nav target is the normal icon/label. The filtered duplicate is an in-motion effect layer only.
 - Rim movement and SVG filter/map coordinates must be painted from the same measured position source.

@@ -52,7 +52,7 @@ export function ToastViewport() {
       <button
         type="button"
         key={toast.id}
-        className={`toast glass ${toast.kind === 'err' ? 'toast-err' : 'toast-ok'}`}
+        className={`toast ${toast.kind === 'err' ? 'toast-err' : 'toast-ok'}`}
         onClick={dismiss}
       >
         <Icon name={toast.kind === 'err' ? 'warn' : 'check'} filled />

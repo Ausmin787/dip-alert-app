@@ -5,8 +5,10 @@
 ## Delivered Product
 
 - [x] Dip and momentum alert engine, persistence, scheduler, WhatsApp delivery, and API.
-- [x] Three-tab mobile-first interface: Watchlist, Alerts, Settings, with a wide-screen split view.
+- [x] Three-tab mobile-first interface: Today, Alerts, Settings, with a wide-screen side column.
 - [x] Apple HIG redesign: system tokens, draggable sheet, scrubbable chart, spring tab lens.
+- [x] "Deep end" redesign (2026-12-25): the pool, the daily moves, the year of alerts, the whole alert log loaded.
+- [x] Depth pass (2026-12-25, owner feedback): pool redrawn as a solid, daily moves as small widgets, tab bar rebuilt for speed.
 - [x] Optional app-token write protection and security regressions.
 - [x] Oracle VM systemd/auto-deploy assets with backup, rollback, and quarantine.
 - [x] Correct delivery-state semantics, migration coverage, credential clearing, strict validation, mode-aware UI, immutable history amounts, and bounded/cached upstream reads.

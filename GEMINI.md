@@ -9,12 +9,12 @@ Dip Alert is a personal, single-user market-monitoring app with two alert modes:
 - **Dip alerts** track an asset below its all-time high and notify at newly crossed percentage levels.
 - **Momentum alerts** notify once per UTC day and direction when an asset's daily move crosses its configured threshold.
 
-The frontend is built to Apple's Human Interface Guidelines and has three tabs: **Watchlist**, **Alerts**, and **Settings**. Tab selection is local React state in `App.jsx`; there is no client-side router.
+The frontend draws a dip asset as a pool with steps cut into it (surface = all-time high, one step per alert, floor = next alert) and has three tabs: **Today**, **Alerts**, and **Settings**. Tab selection is local React state in `App.jsx`; there is no client-side router.
 
 ## Current stack
 
 - Backend: Python 3.11+, FastAPI, SQLModel with SQLite, APScheduler, yfinance, and CallMeBot.
-- Frontend: React 19, Vite 8, plain CSS, Axios, and self-hosted Inter as the non-Apple font fallback. No animation library.
+- Frontend: React 19, Vite 8, plain CSS, Axios, and self-hosted Archivo. No animation library.
 - Deployment: Oracle Cloud VM for the backend and Vercel for the frontend.
 - Runtime floors: Python 3.11+ and Node.js 20.19+.
 
@@ -25,15 +25,15 @@ The frontend does **not** use Motion, three.js, React Three Fiber, Recharts, or 
 - `backend/app/main.py` creates the FastAPI app, initializes the database, and starts scheduled monitoring.
 - `backend/app/routes.py` owns the API; `ath_logic.py` contains alert evaluation; `price_service.py` fetches prices; `whatsapp.py` sends notifications.
 - `frontend/src/AssetContext.jsx` polls status and alerts, and caches price history per ticker and period.
-- `frontend/src/App.jsx` owns the shell, tab state, and size class (tab bar on phones, sidebar and split view from 1000px).
+- `frontend/src/App.jsx` owns the shell, tab state, and size class (tab bar on phones, rail and side column from 1000px).
 - `frontend/src/tabs/` contains the three tab views.
 - `frontend/src/api.js` is the Axios API client and attaches the optional `X-App-Token` from browser storage.
 - `frontend/src/spring.js` is the shared spring physics: damping and response, velocity handoff, projection, rubber-banding.
-- `frontend/src/index.css` contains the design tokens, taken from Apple's published HIG values.
+- `frontend/src/index.css` contains the design tokens and every component style.
 
 ### Gestures
 
-`frontend/src/Sheet.jsx` (draggable sheet, velocity handoff, grabbable mid-flight), `PriceChart.jsx` (1:1 scrub, morphing line) and `TabBar.jsx` (draggable lens) all run on `spring.js`. Glass is the floating functional layer only, never the content layer. See "Design system" in `CLAUDE.md` for the rules not to regress.
+`frontend/src/Sheet.jsx` (draggable sheet, velocity handoff, grabbable mid-flight), `Pool.jsx` (drag along the steps to read one), `PriceChart.jsx` (1:1 scrub, morphing line) and `TabBar.jsx` (draggable lens, transform and opacity only) all run on `spring.js`. Glass is the tab bar only. See "Design system" in `CLAUDE.md` for the rules not to regress.
 
 ## Local commands
 

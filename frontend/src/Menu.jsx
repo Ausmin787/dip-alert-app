@@ -56,7 +56,7 @@ export default function Menu({ label, items }) {
       <button
         ref={buttonRef}
         type="button"
-        className="gbtn glass"
+        className="gbtn quiet"
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}

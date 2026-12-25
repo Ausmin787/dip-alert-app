@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { Segmented } from './ui.jsx'
 import Icon from './Icon.jsx'
+import { fmtLakh, fmtLevel } from './lib.js'
 
 const emptyForm = {
   ticker: '',
@@ -13,13 +14,58 @@ const emptyForm = {
 }
 
 const MODES = [
-  { id: 'dip', label: 'Dip Alert' },
-  { id: 'momentum', label: 'Daily Move' },
+  { id: 'dip', label: 'Dips from the high' },
+  { id: 'momentum', label: 'Daily moves' },
 ]
 
-/* Add or edit an asset, as a form sheet. HIG Sheets: Cancel on the leading edge, the
-   tinted Done on the trailing edge, and the two never compete with a third button. */
-export default function AssetForm({ initial, onClose, onSave, onDirtyChange }) {
+// Yahoo Finance symbols, each checked for a live price on 2026-12-25.
+const PRESETS = [
+  { ticker: '^NSEI', display_name: 'Nifty 50', alert_mode: 'dip', threshold_pct: 1 },
+  { ticker: 'NIFTYBEES.NS', display_name: 'Nifty BeES', alert_mode: 'dip', threshold_pct: 1 },
+  { ticker: '^BSESN', display_name: 'Sensex', alert_mode: 'dip', threshold_pct: 1 },
+  { ticker: '^NSEBANK', display_name: 'Bank Nifty', alert_mode: 'dip', threshold_pct: 1 },
+  { ticker: 'GC=F', display_name: 'Gold', alert_mode: 'momentum', threshold_pct: 2 },
+  { ticker: 'SI=F', display_name: 'Silver', alert_mode: 'momentum', threshold_pct: 2 },
+  { ticker: '^GSPC', display_name: 'S&P 500', alert_mode: 'momentum', threshold_pct: 2 },
+  { ticker: '^NDX', display_name: 'Nasdaq 100', alert_mode: 'momentum', threshold_pct: 2 },
+  { ticker: '^DJI', display_name: 'Dow Jones', alert_mode: 'momentum', threshold_pct: 2 },
+]
+
+const STEP = 0.5
+const MIN = 0.1
+const MAX = 50
+
+/* What the chosen numbers will do: the first five steps down, to one fixed scale, so a
+   2% step is visibly twice a 1% one, with the running total each step asks for. */
+function StepsPreview({ step, amount }) {
+  return (
+    <div className="preview steps-preview" aria-hidden="true">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span key={i}>
+          <i style={{ height: `${20 + (1 - Math.exp((-i * step) / 4)) * 78}px` }} />
+          <b className="num">−{fmtLevel(Number((i * step).toFixed(1)))}%</b>
+          <small className="num">{fmtLakh(i * amount)}</small>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function MovePreview({ step }) {
+  const reach = 8 + (1 - Math.exp(-step / 4)) * 40
+  return (
+    <div className="preview move-preview" aria-hidden="true">
+      <i style={{ top: `${50 - reach}%` }} />
+      <i style={{ top: `${50 + reach}%` }} />
+      <b className="num" style={{ top: `${50 - reach}%` }}>+{fmtLevel(step)}%</b>
+      <b className="num" style={{ top: `${50 + reach}%` }}>−{fmtLevel(step)}%</b>
+      <span>Last close</span>
+    </div>
+  )
+}
+
+/* Add or edit an asset, as a form sheet: Cancel leads, Save trails. */
+export default function AssetForm({ initial, taken = [], onClose, onSave, onDirtyChange }) {
   const [form, setForm] = useState(initial ?? emptyForm)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -27,8 +73,15 @@ export default function AssetForm({ initial, onClose, onSave, onDirtyChange }) {
   const isEdit = Boolean(initial?.id)
   const isDip = form.alert_mode === 'dip'
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+  const step = Number(form.threshold_pct)
+  const validStep = step >= MIN && step <= MAX
+  const nudge = (by) => setForm((f) => ({
+    ...f,
+    threshold_pct: Math.min(MAX, Math.max(STEP, Math.round((Number(f.threshold_pct || 0) + by) / STEP) * STEP)),
+  }))
+  const presets = isEdit ? [] : PRESETS.filter((p) => !taken.includes(p.ticker))
 
-  // Lets the sheet ask before a swipe throws away unsaved edits (HIG Sheets).
+  // Lets the sheet ask before a swipe throws away unsaved edits.
   const dirty = JSON.stringify(form) !== JSON.stringify(initial ?? emptyForm)
   useEffect(() => {
     onDirtyChange?.(dirty)
@@ -49,7 +102,8 @@ export default function AssetForm({ initial, onClose, onSave, onDirtyChange }) {
         invest_amount: isDip ? parseInt(form.invest_amount, 10) : 0,
       })
     } catch (err) {
-      setError(err.response?.data?.detail ?? 'Couldn’t save this asset.')
+      const detail = err.response?.data?.detail
+      setError(typeof detail === 'string' ? detail : detail?.[0]?.msg ?? 'Not saved. The server didn’t answer.')
       setSaving(false)
     }
   }
@@ -57,29 +111,44 @@ export default function AssetForm({ initial, onClose, onSave, onDirtyChange }) {
   return (
     <>
       <div className="form-toolbar">
-        <button type="button" className="gbtn glass" aria-label="Cancel" onClick={onClose}>
-          <Icon name="x" />
+        <button type="button" className="gbtn quiet" aria-label="Cancel" onClick={onClose}>
+          <Icon name="x" weight={2.6} />
         </button>
-        <h2 className="t-head clip">{isEdit ? 'Edit Alert' : 'Add Asset'}</h2>
-        <button type="submit" form={formId} className="gbtn tinted" aria-label={isEdit ? 'Save changes' : 'Start tracking'} disabled={saving}>
-          <Icon name="check" weight={2.6} />
+        <h2 className="t-head clip">{isEdit ? form.display_name || 'Edit alert' : 'Add an asset'}</h2>
+        <button type="submit" form={formId} className="btn btn-main" disabled={saving}>
+          {isEdit ? 'Save' : 'Add'}
         </button>
       </div>
 
       <form id={formId} className="form-body" onSubmit={submit}>
+        {presets.length > 0 && (
+          <div className="picks" role="group" aria-label="Common assets">
+            {presets.map((p) => (
+              <button
+                key={p.ticker}
+                type="button"
+                className="chip"
+                aria-pressed={form.ticker === p.ticker}
+                onClick={() => setForm({ ...form, ...p })}
+              >
+                {p.display_name}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="group">
           <label className="frow">
-            <span className="frow-label">Symbol</span>
+            <span className="frow-label">Yahoo symbol</span>
             <input
               className="frow-input"
               name="ticker"
               autoComplete="off"
-              placeholder="^NSEI"
+              placeholder="NIFTYBEES.NS"
               value={form.ticker}
               onChange={set('ticker')}
               required
               disabled={isEdit}
-              autoFocus={!isEdit && window.matchMedia('(pointer: fine)').matches}
               autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
@@ -87,52 +156,64 @@ export default function AssetForm({ initial, onClose, onSave, onDirtyChange }) {
           </label>
           <label className="frow">
             <span className="frow-label">Name</span>
-            <input className="frow-input" name="display_name" autoComplete="off" placeholder="Nifty 50" value={form.display_name} onChange={set('display_name')} required />
+            <input className="frow-input" name="display_name" autoComplete="off" value={form.display_name} onChange={set('display_name')} required />
           </label>
         </div>
-        <p className="group-foot">
-          {isEdit
-            ? 'The symbol can’t change. Stop tracking this asset and add it again to use a different one.'
-            : 'A Yahoo Finance symbol, such as ^NSEI, SETFNIF50.NS, GC=F or ^GSPC.'}
-        </p>
 
-        <div style={{ margin: '22px 0 8px' }}>
-          <Segmented
-            label="Alert type"
-            options={MODES}
-            value={form.alert_mode}
-            onChange={(alert_mode) => setForm({ ...form, alert_mode })}
-          />
-        </div>
+        <h3 className="group-title">Alert on</h3>
+        <Segmented
+          label="Alert on"
+          options={MODES}
+          value={form.alert_mode}
+          onChange={(alert_mode) => setForm({ ...form, alert_mode })}
+        />
+
+        {validStep && (isDip
+          ? <StepsPreview step={step} amount={Number(form.invest_amount) || 0} />
+          : <MovePreview step={step} />)}
 
         <div className="group">
-          <label className="frow">
-            <span className="frow-label">{isDip ? 'Alert Every' : 'Alert At'}</span>
-            <input className="frow-input num" name="threshold_pct" autoComplete="off" type="number" inputMode="decimal" step="0.1" min="0.1" max="50" value={form.threshold_pct} onChange={set('threshold_pct')} required />
-            <span className="c-2" aria-hidden="true">%</span>
-          </label>
+          <div className="frow">
+            <label className="frow-label" htmlFor={`${formId}-step`}>{isDip ? 'Every' : 'Past'}</label>
+            <div className="dial">
+              <button type="button" aria-label="Smaller" onClick={() => nudge(-STEP)} disabled={step <= STEP}><Icon name="minus" weight={2.8} /></button>
+              <label className="dial-value num" htmlFor={`${formId}-step`}>
+                <input
+                  style={{ width: `${Math.max(1, String(form.threshold_pct).length) + 0.4}ch` }}
+                  id={`${formId}-step`}
+                  name="threshold_pct"
+                  autoComplete="off"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.1"
+                  min={MIN}
+                  max={MAX}
+                  value={form.threshold_pct}
+                  onChange={set('threshold_pct')}
+                  required
+                />%
+              </label>
+              <button type="button" aria-label="Larger" onClick={() => nudge(STEP)} disabled={step >= MAX}><Icon name="plus" weight={2.8} /></button>
+            </div>
+          </div>
           {isDip && (
             <label className="frow">
-              <span className="frow-label">Amount per Level (₹)</span>
-              <input className="frow-input num" name="invest_amount" autoComplete="off" type="number" inputMode="numeric" step="1000" min="0" max="1000000000" value={form.invest_amount} onChange={set('invest_amount')} required />
+              <span className="frow-label">Buy each time (₹)</span>
+              <input className="frow-input num" name="invest_amount" autoComplete="off" type="number" inputMode="numeric" step="1" min="0" max="1000000000" value={form.invest_amount} onChange={set('invest_amount')} required />
             </label>
           )}
+          <label className="frow">
+            <span className="frow-label">Broker link</span>
+            <input className="frow-input" name="broker_url" autoComplete="off" type="url" inputMode="url" placeholder="https://groww.in/…" value={form.broker_url} onChange={set('broker_url')} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+          </label>
         </div>
         <p className="group-foot">
           {isDip
-            ? 'Alerts each time the price falls another step below its all-time high, during NSE hours.'
-            : 'Alerts once a day in each direction when the day’s move passes this size, checked around the clock.'}
+            ? 'Checked 9:15 am to 3:30 pm IST, Monday to Friday. The broker link goes in the WhatsApp message.'
+            : 'Checked around the clock, once a day each way.'}
         </p>
 
-        <div className="group" style={{ marginTop: 22 }}>
-          <label className="frow">
-            <span className="frow-label">Broker Link</span>
-            <input className="frow-input" name="broker_url" autoComplete="off" type="url" inputMode="url" placeholder="https://groww.in/etfs/…" value={form.broker_url} onChange={set('broker_url')} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-          </label>
-        </div>
-        <p className="group-foot">Added to each WhatsApp alert, so buying is one tap away. Optional.</p>
-
-        {error && <p className="group-foot" role="alert" style={{ color: 'var(--down)', paddingTop: 16 }}>{error}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
       </form>
     </>
   )

@@ -1,10 +1,9 @@
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useScrollState } from './hooks.js'
 
-/* A top-level screen: large title that hands off to a small inline one, with the
-   scroll edge effect replacing a hard divider (WWDC25). Owns its own scroll, so a
-   tab keeps its place when you switch away and back. */
-export function Screen({ title, subtitle = null, actions = null, children }) {
+/* A top-level screen: a large title that hands off to a small inline one. Owns its
+   own scroll, so a tab keeps its place when you switch away and back. */
+export function Screen({ title, actions = null, children }) {
   const barRef = useRef(null)
   const titleRef = useRef(null)
   const scroll = useScrollState(barRef, titleRef)
@@ -18,7 +17,6 @@ export function Screen({ title, subtitle = null, actions = null, children }) {
       <div className="screen-body">
         <div className="large-title">
           <h1 className="t-large" ref={titleRef}>{title}</h1>
-          {subtitle && <p className="t-foot c-2">{subtitle}</p>}
         </div>
         {children}
       </div>
@@ -56,7 +54,7 @@ export function Segmented({ label, options, value, onChange }) {
 
 /* Characters that changed since the last render roll in, like SwiftUI's numericText
    transition. Only on a real value change; first paint and scrubbing stay still. */
-export function RollingText({ text, still = false, className }) {
+export function RollingText({ text, still = false, className = undefined }) {
   const [track, setTrack] = useState({ current: text, before: null })
   if (track.current !== text) setTrack({ current: text, before: track.current })
   const before = track.before
@@ -74,33 +72,5 @@ export function RollingText({ text, still = false, className }) {
         )
       })}
     </span>
-  )
-}
-
-/* The list's glanceable chart (HIG Charts: a small chart previews the big one, and
-   keeps the same colour and shape so the two read as one dataset). */
-export function Sparkline({ history, up, width = 64, height = 32 }) {
-  const paths = useMemo(() => {
-    if (!history || history.length < 2) return null
-    const values = history.map((p) => p.close)
-    const min = Math.min(...values)
-    const range = Math.max(...values) - min || 1
-    const y = (v) => height - 3 - ((v - min) / range) * (height - 6)
-    const pts = values.map((v, i) => `${((i / (values.length - 1)) * width).toFixed(1)} ${y(v).toFixed(1)}`)
-    return {
-      line: `M${pts.join('L')}`,
-      baseline: y(values[0]),
-    }
-  }, [history, width, height])
-
-  return (
-    <svg className="spark" width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
-      {paths && (
-        <>
-          <line x1="0" x2={width} y1={paths.baseline} y2={paths.baseline} stroke="var(--label-3)" strokeWidth="1" strokeDasharray="1.5 3" vectorEffect="non-scaling-stroke" />
-          <path d={paths.line} fill="none" stroke={up ? 'var(--up)' : 'var(--down)'} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        </>
-      )}
-    </svg>
   )
 }

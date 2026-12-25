@@ -1,6 +1,6 @@
 # Dip Alert: Apple redesign, build plan
 
-Date 2026-10-31. Status: built. Owner picked direction A (Stocks), three tabs, and follow-device appearance. Comp and final captures are in `docs/design-refs/` locally (gitignored).
+Date 2026-10-31. Status: superseded 2026-12-25 by `deep-end-plan.md`. It was built. Owner picked direction A (Stocks), three tabs, and follow-device appearance. Comp and final captures are in `docs/design-refs/` locally (gitignored).
 
 ## Context
 

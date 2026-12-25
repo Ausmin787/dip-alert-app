@@ -73,8 +73,8 @@ export function ConfirmViewport() {
         <h2 className="t-head" id="confirm-title">{title}</h2>
         {body && <p className="t-sub c-2" id="confirm-body" style={{ marginTop: 4 }}>{body}</p>}
         <div className="alert-actions">
-          <button type="button" className="btn btn-fill" onClick={() => settle(false)}>Cancel</button>
-          <button type="button" className="btn btn-tinted" onClick={() => settle(true)} autoFocus>
+          <button type="button" className="btn btn-soft" onClick={() => settle(false)}>Cancel</button>
+          <button type="button" className="btn btn-main" onClick={() => settle(true)} autoFocus>
             {confirmLabel}
           </button>
         </div>

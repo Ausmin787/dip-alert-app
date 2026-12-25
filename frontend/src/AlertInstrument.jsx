@@ -1,125 +1,134 @@
-import Icon from './Icon.jsx'
-import { dipLadder, fmtLevel, fmtPrice, fmtRupees, fmtSigned, nextAlertPrice, priceParts, shortName } from './lib.js'
+import { fmtDayIST, fmtLevel, fmtPrice, fmtRupees, fmtSigned, levelRows, priceParts, waterAt } from './lib.js'
 
-const RUNG_LABEL = { next: 'Next', alerted: 'Alerted', passed: 'Passed' }
+const quoteOf = (item) => {
+  const p = priceParts(item.ticker, 1, null)
+  return (n) => (n == null ? '—' : `${p.prefix}${fmtPrice(n)}`)
+}
 
-/* The app's instrument: every alert level is a price and an amount, with today's
-   price sitting between the rungs, so "where am I and what happens next" is one
-   glance. Headline first, because HIG Charts asks for the main message in words. */
-export function DipLadder({ item }) {
-  const { ahead, behind } = dipLadder(item)
-  const next = nextAlertPrice(item)
-  const distance = next != null && item.current_price != null ? item.current_price - next : null
-  const { prefix } = priceParts(item.ticker, item.current_price, null)
-  const money = (n) => `${prefix}${fmtPrice(n)}`
+function Now({ children }) {
+  return (
+    <li className="level now">
+      <span className="level-mark" aria-hidden="true" />
+      <b className="level-pct">Now</b>
+      {children}
+    </li>
+  )
+}
 
-  let headline
-  let sub
-  if (!item.active) {
-    headline = 'Monitoring Paused'
-    sub = 'No alerts go out for this asset until you resume it.'
-  } else if (distance != null && distance > 0) {
-    headline = `${money(distance)} to next alert`
-    sub = `WhatsApp goes out when ${shortName(item.display_name)} reaches ${money(next)}, which is −${fmtLevel(item.next_alert_level)}%.`
-  } else if (next != null) {
-    headline = 'Alert due at the next check'
-    sub = `${shortName(item.display_name)} is at or past ${money(next)}, which is −${fmtLevel(item.next_alert_level)}%.`
-  } else {
-    headline = 'Waiting for the all-time high'
-    sub = 'Alert levels appear once the high has loaded.'
-  }
+/* Every alert level from the surface down, with the live price where it really is.
+   A level that has done its job says when; one still to come says what it will ask for.
+   Beside the pool, pointing at a level lights its step. */
+export function DipLevels({ item, alerts, onShow = null }) {
+  const money = quoteOf(item)
+  const rows = levelRows(item, alerts)
+  if (rows.length === 0) return null
+  const spent = item.last_alerted_level > 0 && item.drop_pct < item.last_alerted_level * item.threshold_pct
 
   return (
-    <section aria-label="Alert levels">
-      <div className="instrument-head">
-        <h2 className="t-title3 num">{headline}</h2>
-        <p className="t-sub c-2" style={{ marginTop: 2 }}>{sub}</p>
+    <section aria-labelledby="levels-title">
+      <div className="block-head">
+        <h2 className="t-title3" id="levels-title">Levels</h2>
+        <span className="t-sub c-2 num">Every {fmtLevel(item.threshold_pct)}%</span>
       </div>
-      {ahead.length > 0 && (
-        <div className="group">
-          {ahead.map((rung) => <Rung key={rung.index} rung={rung} money={money} amount={item.invest_amount} />)}
-          <div className="rung-now">
-            <Icon name="now" weight={2.4} />
-            <span>Now {money(item.current_price)}</span>
-          </div>
-          {behind.map((rung) => <Rung key={rung.index} rung={rung} money={money} amount={item.invest_amount} />)}
-        </div>
+      <ol className="levels">
+        {rows.map((row) => {
+          if (row.kind === 'now') {
+            return (
+              <Now key="now">
+                <span className="level-price num">{money(row.price)}</span>
+                <span className="level-note num">{fmtSigned(-row.pct)}</span>
+              </Now>
+            )
+          }
+          const note = {
+            sent: row.alert && `Sent ${fmtDayIST(row.alert.alerted_at)}`,
+            covered: 'Fell past',
+            missed: 'Not sent',
+            next: item.active ? `Next · ${fmtRupees(item.invest_amount)}` : 'Paused',
+            ahead: fmtRupees(item.invest_amount),
+          }[row.state]
+          const water = row.state === 'ahead' ? undefined : /** @type {import('react').CSSProperties} */ ({ '--w': waterAt(row.pct - item.threshold_pct) })
+          const body = (
+            <>
+              <span className="level-mark" style={water} aria-hidden="true" />
+              <b className="level-pct num">−{fmtLevel(row.pct)}%</b>
+              <span className="level-price num">{money(row.price)}</span>
+              <span className="level-note num">{note}</span>
+            </>
+          )
+          return onShow && row.index * item.threshold_pct < item.next_alert_level ? (
+            <li key={row.index} data-state={row.state}>
+              <button
+                type="button"
+                className="level"
+                data-state={row.state}
+                aria-label={`−${fmtLevel(row.pct)}%, ${note}. Show in the pool`}
+                onPointerEnter={() => onShow(row.index)}
+                onPointerLeave={() => onShow(null)}
+                onFocus={() => onShow(row.index)}
+                onBlur={() => onShow(null)}
+              >
+                {body}
+              </button>
+            </li>
+          ) : (
+            <li key={row.index} className="level" data-state={row.state}>{body}</li>
+          )
+        })}
+      </ol>
+      {spent && (
+        <p className="block-foot">
+          Levels down to −{fmtLevel(item.last_alerted_level * item.threshold_pct)}% have been used in this fall. They start again once the price is within 0.5% of the high.
+        </p>
       )}
     </section>
   )
 }
 
-function Rung({ rung, money, amount }) {
-  const muted = rung.state === 'passed' || rung.state === 'alerted'
-  return (
-    <div className="rung" data-state={rung.state}>
-      <div className="rung-dot" aria-hidden="true" />
-      <div className={`t-head num ${muted ? 'c-2' : ''}`}>−{fmtLevel(rung.pct)}%</div>
-      <div className={`t-body num clip ${muted ? 'c-2' : ''}`}>{money(rung.price)}</div>
-      <div className={`t-sub ${rung.state === 'next' ? 'c-level w-600' : 'c-2'}`}>
-        {RUNG_LABEL[rung.state] ?? fmtRupees(amount)}
-      </div>
-    </div>
-  )
-}
-
-/* A centre-zero gauge from minus to plus the alert size, with the alert points
-   marked. HIG Gauges: label the value and both ends, here in text and aria alike. */
-export function MoveGauge({ item }) {
-  const change = item.daily_change_pct
-  const threshold = item.threshold_pct
-  const reach = Math.max(threshold * 1.5, Math.abs(change ?? 0) * 1.15)
-  const at = (v) => 50 + (v / reach) * 50
-  const past = change != null && Math.abs(change) >= threshold
-  const up = change > 0
-
-  let headline
-  let sub
-  if (!item.active) {
-    headline = 'Monitoring Paused'
-    sub = 'No alerts go out for this asset until you resume it.'
-  } else if (change == null) {
-    headline = 'Waiting for today’s price'
-    sub = `Alerts go out when the daily move passes ±${fmtLevel(threshold)}%.`
-  } else {
-    headline = change === 0 ? 'Unchanged today' : `${up ? 'Up' : 'Down'} ${Math.abs(change).toFixed(2)}% today`
-    sub = past
-      ? `Past your ±${fmtLevel(threshold)}% alert. It goes out once a day in each direction.`
-      : `Inside your ±${fmtLevel(threshold)}% alert.`
-  }
-
-  const left = change == null ? 50 : Math.min(at(change), 50)
-  const right = change == null ? 50 : Math.max(at(change), 50)
-  const colour = up ? 'var(--up)' : 'var(--down)'
+/* A daily move has two alert prices, one each side of the last close. The backend
+   sends that close, so both are exact; an older backend doesn't, and gets none. */
+export function MoveLevels({ item, sentToday }) {
+  const money = quoteOf(item)
+  const close = item.prev_close
+  const step = item.threshold_pct
+  const price = item.current_price
+  const sent = (direction) => sentToday.some((a) => a.alert_direction === direction)
+  const level = (sign) => ({
+    key: sign > 0 ? 'up' : 'down',
+    value: close * (1 + (sign * step) / 100),
+    label: `${sign > 0 ? '+' : '−'}${fmtLevel(step)}%`,
+    note: sent(sign > 0 ? 'up' : 'down') ? 'Sent today' : item.active ? 'Alert' : 'Paused',
+    state: sent(sign > 0 ? 'up' : 'down') ? 'sent' : 'next',
+  })
+  if (close == null || price == null) return null
+  const rows = [
+    level(1),
+    { key: 'close', value: close, label: '0%', note: 'Last close', state: 'ahead' },
+    level(-1),
+    { key: 'now', value: price, label: 'Now', note: fmtSigned(item.daily_change_pct), now: true },
+  ].sort((a, b) => b.value - a.value)
 
   return (
-    <section aria-label="Today’s move">
-      <div className="instrument-head">
-        <h2 className="t-title3 num">{headline}</h2>
-        <p className="t-sub c-2" style={{ marginTop: 2 }}>{sub}</p>
+    <section aria-labelledby="levels-title">
+      <div className="block-head">
+        <h2 className="t-title3" id="levels-title">Levels</h2>
+        <span className="t-sub c-2">Once a day each way</span>
       </div>
-      <div
-        className="group gauge"
-        role="meter"
-        aria-label="Today’s move against the alert size"
-        aria-valuemin={-reach}
-        aria-valuemax={reach}
-        aria-valuenow={change ?? 0}
-        aria-valuetext={`${fmtSigned(change)} today. Alert at plus or minus ${fmtLevel(threshold)} percent.`}
-      >
-        <div className="gauge-track">
-          <div className="gauge-fill" style={{ left: `${left}%`, width: `${right - left}%`, background: colour }} />
-          <div className="gauge-zero" />
-          <div className="gauge-limit" style={{ left: `${at(-threshold)}%` }} />
-          <div className="gauge-limit" style={{ left: `${at(threshold)}%` }} />
-          {change != null && <div className="gauge-dot" style={{ left: `${at(change)}%`, background: colour }} />}
-        </div>
-        <div className="gauge-labels" aria-hidden="true">
-          <span style={{ left: `${at(-threshold)}%` }}>−{fmtLevel(threshold)}%</span>
-          <span style={{ left: '50%' }}>0</span>
-          <span style={{ left: `${at(threshold)}%` }}>+{fmtLevel(threshold)}%</span>
-        </div>
-      </div>
+      <ol className="levels">
+        {rows.map((row) => (row.now ? (
+          <Now key={row.key}>
+            <span className="level-price num">{money(row.value)}</span>
+            <span className="level-note num">{row.note}</span>
+          </Now>
+        ) : (
+          <li key={row.key} className="level" data-state={row.state}>
+            <span className="level-mark" aria-hidden="true" />
+            <b className="level-pct num">{row.label}</b>
+            <span className="level-price num">{money(row.value)}</span>
+            <span className="level-note num">{row.note}</span>
+          </li>
+        )))}
+      </ol>
     </section>
   )
 }

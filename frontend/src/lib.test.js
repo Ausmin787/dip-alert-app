@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import {
-  dipLadder,
+  alertMonths,
+  alertTotals,
+  cycleAlerts,
+  fmtLakh,
   fmtMarketDate,
   fmtSigned,
   groupAlerts,
   isMetal,
+  levelRows,
   metalUnit,
+  moveRatio,
+  movedToday,
   nextAlertPrice,
   niceTicks,
   priceParts,
@@ -85,47 +91,77 @@ for (const bad of ['javascript:alert(1)', 'data:text/html,x', 'http://groww.in',
   assert.equal(safeBrokerUrl(bad), null, `${bad} must not render as a link`)
 }
 
-// --- The alert ladder -----------------------------------------------------
+// --- The pool: levels and what was sent at each -----------------
+const CHRISTMAS = new Date('2026-12-25T06:00:00Z')
 const nifty = {
-  ath_price: 26328.55,
+  ticker: '^NSEI',
+  ath_price: 1000,
+  ath_date: '2026-12-01',
   threshold_pct: 1,
-  next_alert_level: 13,
-  last_alerted_level: 11,
-  current_price: 23053.1,
+  next_alert_level: 5,
+  last_alerted_level: 4,
+  current_price: 985,
 }
-assert.ok(Math.abs(nextAlertPrice(nifty) - 22905.84) < 0.01)
-const ladder = dipLadder(nifty)
-assert.deepEqual(ladder.ahead.map((r) => [r.pct, r.state]), [[14, 'ahead'], [13, 'next']])
-// Level 12 was crossed with no alert recorded: it must not claim one went out.
-assert.deepEqual(ladder.behind.map((r) => [r.pct, r.state]), [[12, 'passed'], [11, 'alerted']])
-// Near the high there is nothing behind the first rung, and no level zero or below.
-const nearHigh = dipLadder({ ...nifty, next_alert_level: 1, last_alerted_level: 0 })
-assert.deepEqual(nearHigh.behind, [])
-// A half-percent step keeps levels in percent, not in rung index.
-const half = dipLadder({ ...nifty, threshold_pct: 0.5, next_alert_level: 2, last_alerted_level: 0 })
-assert.deepEqual(half.ahead.map((r) => r.pct), [2.5, 2])
-assert.deepEqual(dipLadder({ threshold_pct: 1, next_alert_level: null }), { ahead: [], behind: [] })
+const dip = (day, level, price, extra = {}) => ({
+  id: level, ticker: '^NSEI', alert_direction: null, level_pct: level, current_price: price, invest_amount: 100000, alerted_at: `${day}T05:00:00`, ...extra,
+})
+const fall = [dip('2026-12-09', 4, 958), dip('2026-12-03', 2, 979), dip('2026-12-02', 1, 989)] // Newest first, as the API sends them.
+assert.ok(Math.abs(nextAlertPrice({ ath_price: 26328.55, next_alert_level: 13 }) - 22905.84) < 0.01)
+
+// --- Levels: the live price sits where it really is -----------------------
+const rows = levelRows(nifty, fall)
+assert.deepEqual(rows.map((r) => (r.kind === 'now' ? 'now' : `${r.pct} ${r.state}`)), [
+  '1 sent', 'now', '2 sent', '3 covered', '4 sent', '5 next', '6 ahead', '7 ahead',
+])
+// Levels crossed with nothing sent must not claim an alert went out.
+const unsent = levelRows({ ...nifty, last_alerted_level: 0, next_alert_level: 3, current_price: 975 }, [])
+assert.deepEqual(unsent.slice(0, 4).map((r) => r.state ?? r.kind), ['missed', 'missed', 'now', 'next'])
+// A half-percent step keeps levels in percent, not in index.
+assert.deepEqual(levelRows({ ...nifty, threshold_pct: 0.5, next_alert_level: 0.5, last_alerted_level: 0, current_price: 1000 }, []).map((r) => r.pct), [0, 0.5, 1, 1.5])
+assert.deepEqual(levelRows({ threshold_pct: 1, next_alert_level: null }, []), [])
+// The list folds levels a long fall went straight past. The pool draws every step.
+const long = { ...nifty, threshold_pct: 0.5, last_alerted_level: 60, next_alert_level: 30.5 }
+assert.ok(levelRows(long, []).length < 10)
+assert.deepEqual(levelRows(long, [], { ahead: 0, all: true }).filter((r) => r.kind === 'level').map((r) => r.index), Array.from({ length: 61 }, (_, i) => i + 1))
+
+// --- Totals come from alerts sent, not from level × amount ----------------
+const totals = alertTotals(cycleAlerts(nifty, fall))
+assert.equal(totals.count, 3)
+assert.equal(totals.amount, 300000) // Not 400000, though level 4 has been reached.
+assert.ok(totals.average < (989 + 979 + 958) / 3 && totals.average > 958) // Equal money buys more at lower prices.
+assert.deepEqual(alertTotals([dip('2026-12-02', 1, 989, { invest_amount: null })]), { count: 1, amount: 0, average: null })
+// An alert from before the current high belongs to an earlier fall.
+assert.equal(cycleAlerts(nifty, [dip('2026-11-20', 3, 900)]).length, 0)
+
+// --- Daily moves, on one shared scale -------------------------------------
+assert.equal(moveRatio({ daily_change_pct: -3, threshold_pct: 2 }), -1.5)
+assert.equal(moveRatio({ daily_change_pct: null, threshold_pct: 2 }), null)
+const goldAlerts = [{ ticker: 'GC=F', alert_direction: 'up', alerted_at: '2026-12-25T01:00:00' }, { ticker: 'GC=F', alert_direction: 'down', alerted_at: '2026-12-24T23:00:00' }]
+assert.deepEqual(movedToday({ ticker: 'GC=F' }, goldAlerts, CHRISTMAS).map((a) => a.alert_direction), ['up']) // The backend's window is the UTC day.
 
 // --- Chart ticks land on a familiar sequence ------------------------------
 assert.deepEqual(niceTicks(22311, 23368), [22500, 23000])
 assert.deepEqual(niceTicks(0, 100), [0, 25, 50, 75, 100])
 assert.deepEqual(niceTicks(5, 5), [5])
 
-// --- Alert sections: Today, Yesterday, then IST months --------------------
-const NOW = new Date('2026-10-31T06:00:00Z') // 11:30 AM IST
-const grouped = groupAlerts([
+// --- Alert history: IST months, then days ---------------------------------
+const log = [
   { id: 1, alerted_at: '2026-10-31T05:00:00', alert_direction: null, invest_amount: 100000 },
   { id: 2, alerted_at: '2026-10-31T04:00:00', alert_direction: 'up', invest_amount: 0 },
-  { id: 3, alerted_at: '2026-10-30T05:00:00', alert_direction: null, invest_amount: 100000 },
+  { id: 3, alerted_at: '2026-10-30T20:00:00', alert_direction: null, invest_amount: 100000 }, // Already the 31st in IST.
   { id: 4, alerted_at: '2026-09-12T05:00:00', alert_direction: null, invest_amount: null },
   { id: 5, alerted_at: '2026-09-11T05:00:00', alert_direction: null, invest_amount: 50000 },
-], NOW)
-assert.deepEqual(grouped.map((g) => g.title), ['Today', 'Yesterday', 'September 2026'])
-assert.equal(grouped[0].deployed, 100000) // A daily move deploys nothing.
-assert.equal(grouped[2].deployed, 50000) // A legacy row with no amount counts as zero.
-// 20:00 UTC is already tomorrow in IST: the day boundary is India's, not UTC's.
-const lateUtc = groupAlerts([{ id: 6, alerted_at: '2026-10-30T20:00:00', alert_direction: null }], NOW)
-assert.equal(lateUtc[0].title, 'Today')
+]
+const grouped = groupAlerts(log)
+assert.deepEqual(grouped.map((g) => [g.title, g.days.map((d) => [d.day, d.rows.length])]), [
+  ['October 2026', [['2026-10-31', 3]]],
+  ['September 2026', [['2026-09-12', 1], ['2026-09-11', 1]]],
+])
+assert.deepEqual(grouped.map((g) => g.amount), [200000, 50000]) // A daily move asks for nothing; a legacy row with no amount counts as zero.
+const months = alertMonths(log, 3, new Date('2026-11-05T06:00:00Z'))
+assert.deepEqual(months.map((m) => [m.key, m.dips, m.moves]), [['2026-09', 2, 0], ['2026-10', 2, 1], ['2026-11', 0, 0]])
+assert.deepEqual(alertMonths([], 3, new Date('2027-01-31T06:00:00Z')).map((m) => m.key), ['2026-11', '2026-12', '2027-01'])
+assert.deepEqual([100000, 1250000, 10000000, 5000].map(fmtLakh), ['₹1L', '₹12.5L', '₹1Cr', '₹5,000'])
 
 // --- Spring physics -------------------------------------------------------
 const settle = (params, velocity = 0) => {
@@ -174,8 +210,8 @@ const sheetSource = readFileSync(new URL('./Sheet.jsx', import.meta.url), 'utf8'
 // All panels stay mounted, so tabs keep scroll position and never flash on switching.
 assert.doesNotMatch(appSource, /\{tab === '\w+' && </)
 assert.match(cssSource, /\.panel\s*\{[^}]*visibility:\s*hidden/s)
-// Glass stays out of the content layer: list rows and groups must not blur.
-for (const selector of ['.wrow', '.group', '.chart']) {
+// Glass is the floating tab bar alone: content must not blur.
+for (const selector of ['.pool', '.move', '.group', '.chart']) {
   const rule = cssSource.match(new RegExp(`${selector.replace('.', '\\.')}\\s*\\{[^}]*\\}`))
   assert.ok(rule, `${selector} rule exists`)
   assert.doesNotMatch(rule[0], /backdrop-filter/, `${selector} must stay solid`)
@@ -187,7 +223,7 @@ assert.match(sheetSource, /passive: false/)
 const tabBarSource = readFileSync(new URL('./TabBar.jsx', import.meta.url), 'utf8')
 assert.ok(tabBarSource.includes('<div className="tab-glass" />'), 'the lens stays outside the glass')
 // Refraction maps are same-origin files: the CSP's img-src is 'self', so no data: URIs.
-for (const map of ['glass-bar.png', 'glass-lens.png']) {
+for (const map of ['glass-bar.png']) {
   assert.match(tabBarSource, new RegExp(`/${map}`))
   assert.ok(existsSync(new URL(`../public/${map}`, import.meta.url)), `${map} exists`)
 }

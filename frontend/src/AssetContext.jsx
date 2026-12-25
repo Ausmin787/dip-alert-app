@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getAlerts, getHistory, getStatus } from './api'
 import { AssetContext } from './useAssets.js'
-import { SPARK_DAYS } from './lib.js'
 
 const HISTORY_TTL_MS = 5 * 60_000
-const SPARK_TTL_MS = 15 * 60_000
-const SEEN_KEY = 'alerts_seen_at'
+const ALERT_PAGE = 100 // The API's own maximum.
 
 /* Global asset state: polls /api/status and /api/alerts every 60 s. Price history
-   is fetched on demand and cached per ticker and period; sparklines refresh on a
-   slow 15-minute cadence, because polling history on every status tick is the Yahoo
-   traffic this module exists to avoid. */
+   is fetched on demand and cached per ticker and period, never on the poll: that is
+   the Yahoo traffic this module exists to avoid. */
 export function AssetProvider({ children }) {
   const [items, setItems] = useState([])
   const [selectedAsset, setSelectedAssetState] = useState(
@@ -27,13 +24,6 @@ export function AssetProvider({ children }) {
   const [usdInr, setUsdInr] = useState(null)
   const [alerts, setAlerts] = useState(null)
   const [alertsError, setAlertsError] = useState(null)
-  const [seenAt, setSeenAt] = useState(() => {
-    const stored = localStorage.getItem(SEEN_KEY)
-    if (stored) return stored
-    const now = new Date().toISOString()
-    localStorage.setItem(SEEN_KEY, now)
-    return now
-  })
 
   const selectedRef = useRef(selectedAsset)
   const statusInFlight = useRef(false)
@@ -66,28 +56,43 @@ export function AssetProvider({ children }) {
       }
     } catch (err) {
       console.error('Failed to load asset status', err)
-      setError('The price server isn’t responding. Check that it’s running, then try again.')
+      setError('The price server isn’t responding.')
     } finally {
       statusInFlight.current = false
       setLoading(false)
     }
   }, [setSelectedAsset])
 
-  const loadAlerts = useCallback(
-    () => getAlerts(1, 100)
-      .then((d) => {
-        setAlerts(d.alerts)
-        setAlertsError(null)
-      })
-      .catch((err) => {
-        console.error('Failed to load alerts', err)
-        setAlertsError('Alert history isn’t available right now. The server may be down.')
-      }),
-    [],
-  )
+  /* The whole log, not its newest page: daily moves outnumber dips so heavily that one
+     page can hold no dips at all, and the pool's steps are drawn from them. After the
+     first load a poll normally costs one page, because the rest is already here. */
+  const alertsById = useRef(new Map())
+  const alertsInFlight = useRef(false)
+  const loadAlerts = useCallback(async () => {
+    if (alertsInFlight.current) return
+    alertsInFlight.current = true
+    try {
+      const known = alertsById.current
+      const before = known.size
+      let total = Infinity
+      for (let page = 1; known.size < total && (page - 1) * ALERT_PAGE < total; page += 1) {
+        const data = await getAlerts(page, ALERT_PAGE)
+        total = data.total
+        for (const alert of data.alerts) known.set(alert.id, alert)
+      }
+      if (known.size !== before || before === 0) {
+        setAlerts([...known.values()].sort((a, b) => (a.alerted_at < b.alerted_at ? 1 : a.alerted_at > b.alerted_at ? -1 : b.id - a.id)))
+      }
+      setAlertsError(null)
+    } catch (err) {
+      console.error('Failed to load alerts', err)
+      setAlertsError('The alert history didn’t load. The server may be down.')
+    } finally {
+      alertsInFlight.current = false
+    }
+  }, [])
 
-  /* A loaded key is simply reused until `ttl` passes, so a chart and a sparkline
-     asking for the same period share one request. */
+  // A loaded key is reused until `ttl` passes, so two views of one period share a request.
   const ensureHistory = useCallback((ticker, days, ttl = HISTORY_TTL_MS) => {
     const key = `${ticker}|${days}`
     const meta = historyMeta.current[key]
@@ -126,54 +131,22 @@ export function AssetProvider({ children }) {
     return () => clearInterval(interval)
   }, [loadData, loadAlerts])
 
-  const tickerKey = items.map((i) => i.ticker).join(',')
-  useEffect(() => {
-    if (!tickerKey) return undefined
-    const tickers = tickerKey.split(',')
-    const loadSparks = () => tickers.forEach((t) => ensureHistory(t, SPARK_DAYS, SPARK_TTL_MS))
-    loadSparks()
-    const interval = setInterval(loadSparks, SPARK_TTL_MS)
-    return () => clearInterval(interval)
-  }, [tickerKey, ensureHistory])
+  // One object until something in it changes, or every screen re-renders with the provider.
+  const value = useMemo(() => ({
+    items,
+    selectedAsset,
+    setSelectedAsset,
+    selectedItem: items.find((i) => i.ticker === selectedAsset),
+    historyFor,
+    ensureHistory,
+    loading,
+    error,
+    lastUpdated,
+    usdInr,
+    alerts,
+    alertsError,
+    refresh,
+  }), [items, selectedAsset, setSelectedAsset, historyFor, ensureHistory, loading, error, lastUpdated, usdInr, alerts, alertsError, refresh])
 
-  const markAlertsSeen = useCallback(() => {
-    const now = new Date().toISOString()
-    localStorage.setItem(SEEN_KEY, now)
-    setSeenAt(now)
-  }, [])
-
-  /* Badge only what arrived since the Alerts tab was last open (HIG Tab bars:
-     reserve badges for critical information). A first run starts its baseline at
-     now, so it can't greet someone with "100". */
-  const unseenAlerts = useMemo(() => {
-    if (!alerts) return 0
-    const seen = Date.parse(seenAt)
-    return alerts.filter((a) => Date.parse(`${a.alerted_at}${a.alerted_at.endsWith('Z') ? '' : 'Z'}`) > seen).length
-  }, [alerts, seenAt])
-
-  const selectedItem = items.find((i) => i.ticker === selectedAsset)
-
-  return (
-    <AssetContext.Provider
-      value={{
-        items,
-        selectedAsset,
-        setSelectedAsset,
-        selectedItem,
-        historyFor,
-        ensureHistory,
-        loading,
-        error,
-        lastUpdated,
-        usdInr,
-        alerts,
-        alertsError,
-        unseenAlerts,
-        markAlertsSeen,
-        refresh,
-      }}
-    >
-      {children}
-    </AssetContext.Provider>
-  )
+  return <AssetContext.Provider value={value}>{children}</AssetContext.Provider>
 }

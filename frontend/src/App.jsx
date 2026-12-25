@@ -1,28 +1,31 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { AssetProvider } from './AssetContext.jsx'
 import { ToastProvider, ToastViewport } from './Toast.jsx'
 import { ConfirmProvider, ConfirmViewport } from './ConfirmDialog.jsx'
-import TabBar, { Sidebar } from './TabBar.jsx'
-import WatchlistTab from './tabs/WatchlistTab.jsx'
+import TabBar, { Rail } from './TabBar.jsx'
+import TodayTab from './tabs/TodayTab.jsx'
 import AlertsTab from './tabs/AlertsTab.jsx'
 import SettingsTab from './tabs/SettingsTab.jsx'
 import { useAssets } from './useAssets.js'
-import { useSizeClass } from './hooks.js'
+import { useNeedsSetup, useSizeClass, useUnseenAlerts } from './hooks.js'
 
 function AppShell() {
-  const [tab, setTab] = useState('watchlist')
-  const { unseenAlerts } = useAssets()
+  const [tab, setTab] = useState('today')
+  const { alerts } = useAssets()
+  const unseen = useUnseenAlerts(alerts, tab === 'alerts')
+  const needsSetup = useNeedsSetup(tab === 'today')
   const size = useSizeClass()
   const regular = size === 'regular'
+  const openSettings = useCallback(() => setTab('settings'), [])
+  const openAlerts = useCallback(() => setTab('alerts'), [])
   const tabs = [
-    { id: 'watchlist', label: 'Watchlist', icon: 'chart' },
-    { id: 'alerts', label: 'Alerts', icon: 'bell', badge: tab === 'alerts' ? 0 : unseenAlerts },
+    { id: 'today', label: 'Today', icon: 'pool' },
+    { id: 'alerts', label: 'Alerts', icon: 'bell', badge: unseen },
     { id: 'settings', label: 'Settings', icon: 'gear' },
   ]
 
   /* All panels stay mounted and hidden tabs go inert: each keeps its scroll position
-     and data, and switching is instant, with no remount flash (HIG Tab bars: preserve
-     the navigation state within each section). */
+     and data, and switching is instant, with no remount flash. */
   const panel = (id, content) => (
     <section className={`panel ${tab === id ? 'active' : ''}`} inert={tab !== id}>
       {content}
@@ -31,14 +34,19 @@ function AppShell() {
 
   return (
     <div className="app" data-size={size}>
-      {regular && <Sidebar tabs={tabs} active={tab} onSelect={setTab} />}
+      {regular && <Rail tabs={tabs} active={tab} onSelect={setTab} />}
       {/* The stage is what recedes behind a page sheet. The tab bar lives inside it, so
           a sheet covers the bar, and the bar is never left floating over a modal. */}
       <main className="stage" id="stage">
-        {panel('watchlist', (
-          <WatchlistTab active={tab === 'watchlist'} regular={regular} onOpenSettings={() => setTab('settings')} />
+        {panel('today', (
+          <TodayTab
+            needsSetup={needsSetup}
+            regular={regular}
+            onOpenSettings={openSettings}
+            onOpenAlerts={openAlerts}
+          />
         ))}
-        {panel('alerts', <AlertsTab active={tab === 'alerts'} />)}
+        {panel('alerts', <AlertsTab />)}
         {panel('settings', <SettingsTab active={tab === 'settings'} />)}
         {!regular && (
           <>

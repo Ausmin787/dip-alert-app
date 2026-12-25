@@ -18,11 +18,12 @@ dip-alert-app/
 │   ├── src/
 │   │   ├── App.jsx, main.jsx
 │   │   ├── AssetContext.jsx, useAssets.js
-│   │   ├── TabBar.jsx, Sheet.jsx, PriceChart.jsx, spring.js
+│   │   ├── Pool.jsx, Moves.jsx, PriceChart.jsx
+│   │   ├── TabBar.jsx, Sheet.jsx, spring.js
 │   │   ├── AssetDetail.jsx, AssetForm.jsx, AlertInstrument.jsx, AlertRow.jsx
 │   │   ├── Menu.jsx, Icon.jsx, ui.jsx, hooks.js
 │   │   ├── api.js, lib.js, lib.test.js, index.css
-│   │   └── tabs/{WatchlistTab,AlertsTab,SettingsTab}.jsx
+│   │   └── tabs/{TodayTab,AlertsTab,SettingsTab}.jsx
 │   ├── package.json, package-lock.json
 │   ├── vite.config.js, eslint.config.js, vercel.json
 │   └── README.md
@@ -41,7 +42,7 @@ dip-alert-app/
 ## Key Responsibilities
 
 - `App.jsx`: shell, tab state, size class.
-- `TabBar.jsx`: floating tab bar with draggable lens, and the wide-screen sidebar.
+- `TabBar.jsx`: floating tab bar with draggable lens, and the wide-screen rail.
 - `Sheet.jsx`: draggable sheet with velocity handoff. `PriceChart.jsx`: scrubbable chart. `spring.js`: the physics under all of it.
 - `AssetContext.jsx`: status/history polling, selected ticker, refresh.
 - `tabs/`: user-facing Watch, Alerts, History, and Manage workflows.

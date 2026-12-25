@@ -1,14 +1,13 @@
-/* One icon set, drawn to Apple's SF Symbols rules rather than shipped from it: SF
-   Symbols are licensed for Apple platforms, and this is a web app that also runs
-   on Windows and Android. So: weight matches the adjacent text, stroke ends are
-   rounded, and tab bar icons are filled (HIG Tab bars: "Prefer filled symbols").
-
-   Filled glyphs are from Tabler Icons (MIT). Strokes are hand-drawn on a 24 grid. */
+/* One set: stroke weight matches the text beside it, ends are rounded, and navigation
+   icons are filled. Filled glyphs are from Tabler Icons (MIT), except the pool. Strokes
+   are hand-drawn on a 24 grid. */
 const FILLED = {
-  chart: (
+  // The app's own mark: three levels, each deeper than the last.
+  pool: (
     <>
-      <path d="M15.22 9.375a1 1 0 0 1 1.393-.165l.094.083l4 4a1 1 0 0 1 .284.576l.009.131v5a1 1 0 0 1-.883.993l-.117.007h-16.022l-.11-.009l-.11-.02l-.107-.034l-.105-.046l-.1-.059l-.094-.07l-.06-.055l-.072-.082l-.064-.089l-.054-.096l-.016-.035l-.04-.103l-.027-.106l-.015-.108l-.004-.11l.009-.11l.019-.105c.01-.04.022-.077.035-.112l.046-.105l.059-.1l4-6a1 1 0 0 1 1.165-.39l.114.05l3.277 1.638l3.495-4.369z" />
-      <path d="M15.232 3.36a1 1 0 0 1 1.382-.15l.093.083l4 4a1 1 0 0 1-1.32 1.497l-.094-.083l-3.226-3.225l-4.299 5.158a1 1 0 0 1-1.1.303l-.115-.049l-3.254-1.626l-2.499 3.332a1 1 0 0 1-1.295.269l-.105-.069a1 1 0 0 1-.269-1.295l.069-.105l3-4a1 1 0 0 1 1.137-.341l.11.047l3.291 1.645l4.494-5.391z" />
+      <rect x="2.5" y="3" width="5.2" height="7.5" rx="1.6" />
+      <rect x="9.4" y="3" width="5.2" height="12.5" rx="1.6" />
+      <rect x="16.3" y="3" width="5.2" height="18" rx="1.6" />
     </>
   ),
   bell: (
@@ -41,16 +40,11 @@ const STROKED = {
   minus: <path d="M5 12h14" />,
   check: <path d="M5 12.5l5 5L19.5 7" />,
   chevron: <path d="M9 5l7 7-7 7" />,
-  downRight: <path d="M7 7l10 10M17 8.5V17H8.5" />,
-  upRight: <path d="M7 17L17 7M8.5 7H17v8.5" />,
-  down: <path d="M12 5v14M6 13l6 6 6-6" />,
-  now: <path d="M4 12h12M11 7l5 5-5 5" />,
   pencil: <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20z" />,
   pause: <path d="M8 5v14M16 5v14" />,
   play: <path d="M7 4.5v15l12-7.5z" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   link: <path d="M8 16L18 6M10 6h8v8" />,
-  send: <path d="M20 4L3 11l7 3 3 7zM10 14l5-5" />,
 }
 
 export default function Icon({ name, filled = false, weight = 2.2, ...props }) {

@@ -62,6 +62,9 @@ def get_status(session: Session = Depends(get_session)):
                 "alert_mode": "momentum",
                 "current_price": price,
                 "daily_change_pct": daily_change,
+                # The reference the move is measured from, so the UI can state both
+                # alert prices exactly instead of deriving them from a rounded percent.
+                "prev_close": prev_close,
                 "threshold_pct": item.threshold_pct,
                 "invest_amount": item.invest_amount,
                 "broker_url": item.broker_url,

@@ -1,14 +1,14 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createSpring, prefersReducedMotion } from './spring.js'
-import { fmtMarketDate, niceTicks } from './lib.js'
+import { fmtMarketDate, fmtWhole, niceTicks } from './lib.js'
 
-const HEIGHT = 216
+const HEIGHT = 200
 const AXIS_W = 54
 const X_AXIS_H = 22
 const MORPH_POINTS = 160
 const SCRUB_LOCK = 6 // px of movement before a touch is judged a scrub or a scroll.
 
-const fmtAxis = (v) => (v >= 1000 ? Math.round(v).toLocaleString('en-IN') : v.toFixed(v >= 100 ? 0 : 2))
+const fmtAxis = (v) => (v >= 1000 ? fmtWhole(v) : v.toFixed(v >= 100 ? 0 : 2))
 
 /* Dates on the axis: weeks over a month, months beyond that (HIG Charts: keep to
    familiar sequences, and don't crowd). */
@@ -70,11 +70,11 @@ function resample(pts, n) {
   return out
 }
 
-/* Stocks' interaction, per HIG Charts: the whole plot is the hit target, a drag
+/* The whole plot is the hit target, a drag
    reveals the value at that moment, and nothing critical needs the interaction.
    Scrub writes to the DOM directly for the indicator so it stays glued to the
    finger; only the readout above goes through React. */
-function PriceChart({ history, rules, color, loading, label, summary, formatValue, onScrub }) {
+function PriceChart({ history, rules, loading, label, summary, formatValue, onScrub }) {
   const wrapRef = useRef(null)
   const lineRef = useRef(null)
   const areaRef = useRef(null)
@@ -229,7 +229,7 @@ function PriceChart({ history, rules, color, loading, label, summary, formatValu
   if (!hasData && !loading) {
     return (
       <div className="chart-empty" ref={wrapRef}>
-        Price history isn’t available yet.
+        No price history yet
       </div>
     )
   }
@@ -270,8 +270,8 @@ function PriceChart({ history, rules, color, loading, label, summary, formatValu
         <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} aria-hidden="true">
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={color} stopOpacity="0.28" />
-              <stop offset="1" stopColor={color} stopOpacity="0" />
+              <stop offset="0" className="chart-fade-a" />
+              <stop offset="1" className="chart-fade-b" />
             </linearGradient>
           </defs>
 
@@ -296,8 +296,7 @@ function PriceChart({ history, rules, color, loading, label, summary, formatValu
             ref={lineRef}
             className="chart-line"
             fill="none"
-            stroke={color}
-            strokeWidth="2"
+            strokeWidth="2.5"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -309,9 +308,8 @@ function PriceChart({ history, rules, color, loading, label, summary, formatValu
                 x2={geo.plotW}
                 y1={geo.y(r.value)}
                 y2={geo.y(r.value)}
-                stroke={r.kind === 'high' ? 'var(--label-2)' : 'var(--level)'}
-                strokeWidth="1.25"
-                strokeDasharray="4 4"
+                stroke={r.kind === 'high' ? 'var(--water-line)' : 'var(--coral)'}
+                strokeWidth="2"
               />
               <rect
                 x={geo.plotW + 3}
@@ -319,7 +317,7 @@ function PriceChart({ history, rules, color, loading, label, summary, formatValu
                 width={AXIS_W - 3}
                 height="20"
                 rx="6"
-                fill={r.kind === 'high' ? 'var(--fill-1)' : 'var(--level)'}
+                fill={r.kind === 'high' ? 'var(--fill)' : 'var(--coral)'}
               />
               <text x={geo.plotW + 3 + (AXIS_W - 3) / 2} y={geo.y(r.value) + 4.5} textAnchor="middle">{r.label}</text>
             </g>
@@ -327,7 +325,7 @@ function PriceChart({ history, rules, color, loading, label, summary, formatValu
 
           <g style={{ visibility: scrubbing ? 'visible' : 'hidden' }}>
             <line ref={indicatorRef} y1="0" y2={geo.plotH} stroke="var(--label)" strokeWidth="1" />
-            <circle ref={dotRef} r="5" fill={color} stroke="var(--sheet)" strokeWidth="2" />
+            <circle ref={dotRef} r="7" className="chart-dot" />
           </g>
         </svg>
       )}
