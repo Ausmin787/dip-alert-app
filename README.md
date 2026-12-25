@@ -1,5 +1,5 @@
-![Dip Alert: WhatsApp alerts when the market falls. A price falls from its all-time high through alert levels, behind a liquid glass alert reading Nifty 50 crossed −3%.](docs/banner-dark.png#gh-dark-mode-only)
-![Dip Alert: WhatsApp alerts when the market falls. A price falls from its all-time high through alert levels, behind a liquid glass alert reading Nifty 50 crossed −3%.](docs/banner-light.png#gh-light-mode-only)
+![Dip Alert: WhatsApp alerts when the market falls. A price falls from its all-time high through alert levels, behind a liquid glass alert reading Nifty 50 crossed −3%.](docs/readme-banner-dark.png#gh-dark-mode-only)
+![Dip Alert: WhatsApp alerts when the market falls. A price falls from its all-time high through alert levels, behind a liquid glass alert reading Nifty 50 crossed −3%.](docs/readme-banner-light.png#gh-light-mode-only)
 
 # Dip Alert — Market Alert Dashboard
 

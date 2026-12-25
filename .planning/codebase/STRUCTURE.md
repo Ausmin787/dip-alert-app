@@ -32,7 +32,7 @@ dip-alert-app/
 │   ├── *.service, *.timer, sudoers drop-in
 │   └── environment examples and README.md
 ├── docs/
-│   ├── screenshots/, designs/, banner-dark.png, banner-light.png
+│   ├── screenshots/, designs/, readme-banner-dark.png, readme-banner-light.png
 │   └── SECURITY_AUDIT_PLAN.md
 ├── .planning/
 ├── README.md
